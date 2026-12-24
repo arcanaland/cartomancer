@@ -1,107 +1,32 @@
 # SPDX-FileCopyrightText: 2026 Adam Fidel
 # SPDX-License-Identifier: MIT
 
-# Recipes marked [script] run inside a podman container
-set script-interpreter := ['./scripts/podman-shim.sh']
+default: check
 
-image := "cartomancer-builder"
-build_root := "build"
-build_type := "RelWithDebInfo"
-build_dir := build_root / build_type
-preset := "conan-" + lowercase(build_type)
+# Every gate: lint, then tests
+check: lint lint-reuse test
 
-export CARTOMANCER_IMAGE := image
+test:
+    uv run --frozen pytest -q
 
-default:
-    @just --list
+run *ARGS:
+    uv run cartomancer {{ARGS}}
 
-# Build the container image.
-build-image:
-    podman build -t {{image}} -f Containerfile .
+# Rewrite Python and Markdown in place
+fmt:
+    uv run --frozen ruff format
+    uv run --frozen rumdl fmt .
 
-# Conan and cmake
-[script]
-configure:
-    conan profile path default >/dev/null 2>&1 || conan profile detect
+lint:
+    uv run --frozen ruff check
+    uv run --frozen ruff format --check
+    uv run --frozen tombi format --check
+    uv run --frozen tombi lint --error-on-warnings
+    uv run --frozen ty check
+    uv run --frozen lint-imports --no-cache
+    uv run --frozen rumdl check .
+    ./scripts/slop-guard.sh
 
-    conan install . --build=missing \
-        -s build_type={{build_type}} \
-        -s compiler.cppstd=26
-
-    cmake --preset {{preset}} \
-        -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
-        -DFETCHCONTENT_SOURCE_DIR_ARCANA="${CARTOMANCER_ARCANA_SOURCE:-}"
-
-# Full CMake build.
-[script]
-build: configure
-    cmake --build --preset {{preset}}
-
-# Run the test suite.
-[script]
-test: build
-    ctest --preset {{preset}} --output-on-failure
-
-# Run the ctest cases matching a regex, e.g. `just test-match 'validate'`.
-[script]
-test-match pattern: build
-    ctest --preset {{preset}} --output-on-failure -R '{{pattern}}'
-
-# Run the test binary directly, passing the rest to Catch2.
-# e.g. `just run-test --list-tests`
-#      `just run-test '[validate]' -s`
-[script]
-run-test *args: build
-    {{build_dir}}/tests/cartomancer_test {{args}}
-
-# Run the built CLI
-[script]
-run *args: build
-    {{build_dir}}/src/cartomancer {{args}}
-
-# Run the test binary under gdb
-[script]
-debug-test *args: build
-    gdb -q -ex run --args {{build_dir}}/tests/cartomancer_test --break {{args}}
-
-# Run an arbitrary command inside the build container.
-[script]
-sh +cmd:
-    {{cmd}}
-
-# clang-format in place.
-[script]
-format *files:
-    clang-format -i {{ if files == "" { "$(git ls-files '*.cpp' '*.hpp')" } else { files } }}
-
-# Check the clang-format
-[script]
-check-format:
-    clang-format --dry-run --Werror $(git ls-files '*.cpp' '*.hpp')
-
-# clang-tidy in place
-[script]
-tidy: configure
-    run-clang-tidy -quiet -p {{build_dir}} $(git ls-files 'src/*.cpp')
-
-# Check that every file declares its copyright and licence (REUSE 3.3).
-[script]
+# Check that every file declares its copyright and licence
 lint-reuse:
-    reuse lint
-
-# Checks that SGR sequences are only in the presentation layer.
-[script]
-lint-escapes:
-    found=$(git ls-files 'src/*' \
-        | grep -vE '^src/cli/color\.(hpp|cpp)$' \
-        | xargs grep -nF -e '\033[' -e '\x1b[' || true)
-
-    if [ -n "$found" ]; then
-        echo "$found" >&2
-        echo "SGR escapes outside src/cli/color.{hpp,cpp}" >&2
-        exit 1
-    fi
-
-# Trash build artifacts
-clean:
-    rm -rf {{build_root}} CMakeUserPresets.json
+    uvx reuse lint

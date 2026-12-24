@@ -1,0 +1,19 @@
+$ cartomancer validate --format text --level pedantic <tmp>/tarot/decks/malformed-deck
+[stderr]
+✗ cannot read deck <tmp>/tarot/decks/malformed-deck: failed to parse <tmp>/tarot/decks/malformed-deck/deck.toml: Error while parsing table header: expected ']', saw '\n'
+[exit 3]
+
+$ cartomancer validate --format text --level info <tmp>/tarot/decks/malformed-deck
+[stderr]
+✗ cannot read deck <tmp>/tarot/decks/malformed-deck: failed to parse <tmp>/tarot/decks/malformed-deck/deck.toml: Error while parsing table header: expected ']', saw '\n'
+[exit 3]
+
+$ cartomancer validate --format text --level warning <tmp>/tarot/decks/malformed-deck
+[stderr]
+✗ cannot read deck <tmp>/tarot/decks/malformed-deck: failed to parse <tmp>/tarot/decks/malformed-deck/deck.toml: Error while parsing table header: expected ']', saw '\n'
+[exit 3]
+
+$ cartomancer validate --format text --level error <tmp>/tarot/decks/malformed-deck
+[stderr]
+✗ cannot read deck <tmp>/tarot/decks/malformed-deck: failed to parse <tmp>/tarot/decks/malformed-deck/deck.toml: Error while parsing table header: expected ']', saw '\n'
+[exit 3]

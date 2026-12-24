@@ -1,0 +1,15 @@
+$ cartomancer validate --format text --level pedantic <tmp>/tarot/decks/clean-deck
+✓ Clean Deck · no problems found
+[exit 0]
+
+$ cartomancer validate --format text --level info <tmp>/tarot/decks/clean-deck
+✓ Clean Deck · no problems found
+[exit 0]
+
+$ cartomancer validate --format text --level warning <tmp>/tarot/decks/clean-deck
+✓ Clean Deck · no problems found
+[exit 0]
+
+$ cartomancer validate --format text --level error <tmp>/tarot/decks/clean-deck
+✓ Clean Deck · no problems found
+[exit 0]

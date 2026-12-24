@@ -1,5 +1,7 @@
-build/
-CMakeUserPresets.json
+__pycache__/
+.venv/
+dist/
+lefthook-local.yml
 
 .env
 mise.toml
@@ -10,4 +12,3 @@ CLAUDE.md
 *.local.md
 agents/
 .claude/
-

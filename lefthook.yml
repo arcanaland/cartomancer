@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Adam Fidel
+# SPDX-License-Identifier: MIT
+
+pre-commit:
+  piped: true
+  jobs:
+    - name: fmt
+      run: just fmt
+      glob: "*.{md,py}"
+      stage_fixed: true
+    - name: lint
+      run: just lint

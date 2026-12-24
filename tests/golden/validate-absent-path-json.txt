@@ -1,0 +1,75 @@
+$ cartomancer validate --format json --level pedantic <tmp>/absent
+{
+  "target": "<tmp>/absent",
+  "deck_identifier": null,
+  "schema_version": null,
+  "diagnostics": [],
+  "summary": {
+    "error": 0,
+    "warning": 0,
+    "info": 0,
+    "pedantic": 0
+  },
+  "error": {
+    "code": "not_found",
+    "message": "no deck directory at '<tmp>/absent'"
+  }
+}
+[exit 3]
+
+$ cartomancer validate --format json --level info <tmp>/absent
+{
+  "target": "<tmp>/absent",
+  "deck_identifier": null,
+  "schema_version": null,
+  "diagnostics": [],
+  "summary": {
+    "error": 0,
+    "warning": 0,
+    "info": 0,
+    "pedantic": 0
+  },
+  "error": {
+    "code": "not_found",
+    "message": "no deck directory at '<tmp>/absent'"
+  }
+}
+[exit 3]
+
+$ cartomancer validate --format json --level warning <tmp>/absent
+{
+  "target": "<tmp>/absent",
+  "deck_identifier": null,
+  "schema_version": null,
+  "diagnostics": [],
+  "summary": {
+    "error": 0,
+    "warning": 0,
+    "info": 0,
+    "pedantic": 0
+  },
+  "error": {
+    "code": "not_found",
+    "message": "no deck directory at '<tmp>/absent'"
+  }
+}
+[exit 3]
+
+$ cartomancer validate --format json --level error <tmp>/absent
+{
+  "target": "<tmp>/absent",
+  "deck_identifier": null,
+  "schema_version": null,
+  "diagnostics": [],
+  "summary": {
+    "error": 0,
+    "warning": 0,
+    "info": 0,
+    "pedantic": 0
+  },
+  "error": {
+    "code": "not_found",
+    "message": "no deck directory at '<tmp>/absent'"
+  }
+}
+[exit 3]

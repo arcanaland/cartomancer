@@ -1,0 +1,27 @@
+$ cartomancer validate --format text --level pedantic <tmp>/tarot/decks/error-deck
+error[bad-deck-identifier]: deck identifier 'FOOBAR' is not a qualified identifier: a realm, a slash and one or more path segments
+  → deck.identifier
+
+✗ 1 error in Error Deck
+[exit 2]
+
+$ cartomancer validate --format text --level info <tmp>/tarot/decks/error-deck
+error[bad-deck-identifier]: deck identifier 'FOOBAR' is not a qualified identifier: a realm, a slash and one or more path segments
+  → deck.identifier
+
+✗ 1 error in Error Deck
+[exit 2]
+
+$ cartomancer validate --format text --level warning <tmp>/tarot/decks/error-deck
+error[bad-deck-identifier]: deck identifier 'FOOBAR' is not a qualified identifier: a realm, a slash and one or more path segments
+  → deck.identifier
+
+✗ 1 error in Error Deck
+[exit 2]
+
+$ cartomancer validate --format text --level error <tmp>/tarot/decks/error-deck
+error[bad-deck-identifier]: deck identifier 'FOOBAR' is not a qualified identifier: a realm, a slash and one or more path segments
+  → deck.identifier
+
+✗ 1 error in Error Deck
+[exit 2]

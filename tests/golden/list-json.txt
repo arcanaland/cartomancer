@@ -1,0 +1,46 @@
+$ cartomancer list --format json
+{
+  "roots": [
+    "<tmp>/tarot/decks"
+  ],
+  "decks": [
+    {
+      "directory_name": "clean-deck",
+      "path": "<tmp>/tarot/decks/clean-deck",
+      "identifier": "org.example/deck/clean-deck",
+      "name": "Clean Deck",
+      "version": "1.0",
+      "artist": null,
+      "icon": null,
+      "card_count": 78
+    },
+    {
+      "directory_name": "error-deck",
+      "path": "<tmp>/tarot/decks/error-deck",
+      "identifier": "FOOBAR",
+      "name": "Error Deck",
+      "version": "1.0",
+      "artist": null,
+      "icon": null,
+      "card_count": 78
+    },
+    {
+      "directory_name": "warning-deck",
+      "path": "<tmp>/tarot/decks/warning-deck",
+      "identifier": "org.example/spread/warning-deck",
+      "name": "Warning Deck",
+      "version": "1.0",
+      "artist": null,
+      "icon": null,
+      "card_count": 78
+    }
+  ],
+  "malformed": [
+    {
+      "directory_name": "malformed-deck",
+      "path": "<tmp>/tarot/decks/malformed-deck",
+      "problem": "failed to parse <tmp>/tarot/decks/malformed-deck/deck.toml: Error while parsing table header: expected ']', saw '\\n'"
+    }
+  ]
+}
+[exit 0]

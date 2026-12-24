@@ -1,0 +1,19 @@
+$ cartomancer validate --format text --level pedantic malformed-deck
+[stderr]
+✗ cannot read deck malformed-deck: no deck named 'malformed-deck' in the library
+[exit 3]
+
+$ cartomancer validate --format text --level info malformed-deck
+[stderr]
+✗ cannot read deck malformed-deck: no deck named 'malformed-deck' in the library
+[exit 3]
+
+$ cartomancer validate --format text --level warning malformed-deck
+[stderr]
+✗ cannot read deck malformed-deck: no deck named 'malformed-deck' in the library
+[exit 3]
+
+$ cartomancer validate --format text --level error malformed-deck
+[stderr]
+✗ cannot read deck malformed-deck: no deck named 'malformed-deck' in the library
+[exit 3]
