@@ -11,6 +11,59 @@ from conftest import Cli
 
 from cartomancer.cli.list import Columns, fit_columns
 
+DECK_KEYS = [
+    "directory_name",
+    "path",
+    "identifier",
+    "name",
+    "version",
+    "artist",
+    "icon",
+    "card_count",
+]
+
+
+def test_text(cli: Cli, home: Path) -> None:
+    result = cli("list")
+    (broken,) = json.loads(cli("list", "--format", "json").out)["malformed"]
+    assert result.code == 0
+    assert result.out == (
+        f"Showing 3 decks in {home}/tarot/decks\n"
+        "\n"
+        "DECK          NAME          CARDS  VERSION\n"
+        "clean-deck    Clean Deck       78  1.0\n"
+        "error-deck    Error Deck       78  1.0\n"
+        "warning-deck  Warning Deck     78  1.0\n"
+        "\n"
+        "1 malformed\n"
+        f"  ✗ malformed-deck: {broken['problem']}\n"
+    )
+
+
+def test_json(cli: Cli, home: Path) -> None:
+    listing = json.loads(cli("list", "--format", "json").out)
+    root = home / "tarot/decks"
+
+    assert list(listing) == ["roots", "decks", "malformed"]
+    assert listing["roots"] == [str(root)]
+    assert all(list(deck) == DECK_KEYS for deck in listing["decks"])
+    assert listing["decks"][0] == {
+        "directory_name": "clean-deck",
+        "path": str(root / "clean-deck"),
+        "identifier": "org.example/deck/clean-deck",
+        "name": "Clean Deck",
+        "version": "1.0",
+        "artist": None,
+        "icon": None,
+        "card_count": 78,
+    }
+
+    (broken,) = listing["malformed"]
+    assert list(broken) == ["directory_name", "path", "problem"]
+    assert broken["directory_name"] == "malformed-deck"
+    assert broken["path"] == str(root / "malformed-deck")
+    assert "deck.toml" in broken["problem"]
+
 
 def test_no_decks_says_where_it_looked(
     cli: Cli, home: Path, monkeypatch: pytest.MonkeyPatch

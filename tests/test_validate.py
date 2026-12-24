@@ -89,6 +89,96 @@ def test_the_envelope_has_every_key_on_every_path(target: str, cli: Cli) -> None
     assert (envelope["error"] is not None) == (result.code == 3)
 
 
+def test_the_envelope_of_a_finding(cli: Cli, home: Path) -> None:
+    result = cli("validate", "error-deck", "--format", "json")
+    envelope = json.loads(result.out)
+    (finding,) = envelope["diagnostics"]
+
+    assert envelope["target"] == str(home / "tarot/decks/error-deck")
+    assert envelope["deck_identifier"] == "FOOBAR"
+    assert envelope["schema_version"] == "2.0"
+    assert list(finding) == ["level", "code", "message", "card", "path", "key"]
+    assert finding["message"]
+    assert finding | {"message": ""} == {
+        "level": "error",
+        "code": "bad-deck-identifier",
+        "message": "",
+        "card": None,
+        "path": None,
+        "key": "deck.identifier",
+    }
+    assert list(envelope["summary"].items()) == [
+        ("error", 1),
+        ("warning", 0),
+        ("info", 0),
+        ("pedantic", 0),
+    ]
+    # Two-space indent and one newline at the end
+    assert result.out == json.dumps(envelope, indent=2, ensure_ascii=False) + "\n"
+
+
+@pytest.mark.parametrize(
+    ("target", "code"),
+    [("malformed-deck", "not_found"), ("tarot/decks/malformed-deck", "parse_error")],
+)
+def test_the_envelope_of_an_unloadable_deck(
+    target: str, code: str, cli: Cli, home: Path
+) -> None:
+    result = cli("validate", target, "--format", "json")
+    envelope = json.loads(result.out)
+
+    assert result.code == 3
+    assert list(envelope["error"]) == ["code", "message"]
+    assert envelope["error"]["code"] == code
+    assert envelope["error"]["message"]
+    assert envelope | {"error": None} == {
+        # A path is reported in full, and a name that was not found as it was given
+        "target": str(home / target) if "/" in target else target,
+        "deck_identifier": None,
+        "schema_version": None,
+        "diagnostics": [],
+        "summary": {"error": 0, "warning": 0, "info": 0, "pedantic": 0},
+        "error": None,
+    }
+
+
+@pytest.mark.parametrize(
+    ("deck", "label", "footer"),
+    [
+        ("error-deck", "error[bad-deck-identifier]", "✗ 1 error in Error Deck"),
+        ("warning-deck", "warning[deck-identifier-path-shape]", "⚠ 1 warning in Warning Deck"),
+    ],
+)
+def test_text_puts_findings_above_a_footer(
+    deck: str, label: str, footer: str, cli: Cli
+) -> None:
+    (finding,) = json.loads(cli("validate", deck, "--format", "json").out)["diagnostics"]
+    assert cli("validate", deck).out == (
+        f"{label}: {finding['message']}\n  → {finding['key']}\n\n{footer}\n"
+    )
+
+
+def test_text_for_a_clean_deck_is_one_line(cli: Cli) -> None:
+    assert cli("validate", "clean-deck").out == "✓ Clean Deck · no problems found\n"
+    # A finding below the floor counts as none
+    assert cli("validate", "warning-deck", "--level", "error").out == (
+        "✓ Warning Deck · no problems found\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("target", "message"),
+    [
+        ("nope", "no deck named 'nope' in the library"),
+        ("./nope", "no deck directory at './nope'"),
+    ],
+)
+def test_text_for_a_missing_deck_goes_to_stderr(target: str, message: str, cli: Cli) -> None:
+    result = cli("validate", target)
+    assert (result.code, result.out) == (3, "")
+    assert result.err == f"✗ cannot read deck {target}: {message}\n"
+
+
 def test_the_footer_agrees_with_the_exit_code(cli: Cli) -> None:
     for deck, mark in (("clean-deck", "✓"), ("warning-deck", "⚠"), ("error-deck", "✗")):
         assert cli("validate", deck).out.splitlines()[-1].startswith(mark)

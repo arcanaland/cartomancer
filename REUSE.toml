@@ -10,7 +10,6 @@ path = [
     "LICENSE",
     "README.md",
     "tests/fixtures/**",
-    "tests/golden/**",
     "uv.lock",
 ]
 precedence = "aggregate"
