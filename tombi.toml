@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Adam Fidel
+# SPDX-License-Identifier: MIT
+
+toml-version = "v1.0.0"
+
+[files]
+exclude = ["tests/fixtures/**"]
+
+[format.rules]
+indent-width = 4
+
+[schema]
+enabled = false
