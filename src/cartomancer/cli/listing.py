@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Adam Fidel
 # SPDX-License-Identifier: MIT
 
-"""What `list` prints about the decks installed"""
+"""List of installed decks"""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ FLOOR = 6
 
 @dataclass(frozen=True)
 class Columns:
-    """Column widths. A dropped column is None"""
+    """Column widths."""
 
     deck: int
     name: int | None
@@ -34,6 +34,7 @@ class Columns:
             for width in (self.deck, self.name, self.cards, self.version)
             if width is not None
         ]
+
         return sum(shown) + GAP * (len(shown) - 1)
 
 

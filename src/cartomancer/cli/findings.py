@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Adam Fidel
 # SPDX-License-Identifier: MIT
 
-"""What `validate` prints about a deck"""
+"""What validate prints about a deck"""
 
 from __future__ import annotations
 

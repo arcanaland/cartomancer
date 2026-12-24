@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Adam Fidel
 # SPDX-License-Identifier: MIT
 
-"""What `--list-codes` and `--explain` print about the rules"""
+"""The rule catalogue"""
 
 from __future__ import annotations
 
@@ -31,6 +31,7 @@ def print_codes(terminal: Terminal, rules: Sequence[Rule]) -> None:
             palette.muted,
         )
     )
+
     for rule in rules:
         terminal.line(
             (f"{rule.code:{code}}", palette.accent),

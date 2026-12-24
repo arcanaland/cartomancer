@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Adam Fidel
 # SPDX-License-Identifier: MIT
 
-"""The shim around libarcana: its types, copied into ours"""
+"""Shim around libarcana"""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ import arcana_tarot as arcana
 
 
 class Severity(IntEnum):
-    """How bad a diagnostic is, mildest first. The names are the ones we print"""
+    """How bad a diagnostic is"""
 
     pedantic = 0
     info = 1
@@ -71,7 +71,7 @@ class MalformedDeck:
 
 @dataclass(frozen=True)
 class Citation:
-    """A section of the spec. `url` is empty when the library has no pin for its major"""
+    """A section of the spec."""
 
     schema_major: int
     anchor: str
@@ -113,16 +113,15 @@ class Library:
         ]
 
     def find(self, name: str) -> Path | None:
-        """The directory of the deck whose directory name is `name`"""
+        """Find a deck by name"""
         if _is_utf8(name):
             found = self._library.find(name)
             return None if found is None else Path(found.path)
 
-        # The binding takes only valid UTF-8 names
         return next((raw.path for raw in self._library.decks() if raw.path.name == name), None)
 
     def load(self, name: str) -> Deck | Problem:
-        """Load a deck that `find` found"""
+        """Load a deck"""
         if _is_utf8(name):
             return _load(lambda: self._library.load(name))
 
@@ -229,7 +228,7 @@ def _rule(raw: arcana.rule) -> Rule:
 
 
 def _text(read: Callable[[], str]) -> str:
-    """A string field that may quote a file name, with U+FFFD for whatever is not UTF-8"""
+    """A string field that may quote a file name"""
     try:
         return read()
     except UnicodeDecodeError as error:
@@ -248,7 +247,6 @@ def _path_text(path: Path) -> str:
 
 
 def printable(name: str) -> str:
-    """A file name or argument as the OS gave it, with U+FFFD for whatever is not UTF-8"""
     return os.fsencode(name).decode("utf-8", "replace")
 
 

@@ -1,8 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Adam Fidel
 # SPDX-License-Identifier: MIT
 
-"""How output looks: colour, glyphs and width, resolved once from the flags and environment"""
-
 from __future__ import annotations
 
 import os
@@ -19,12 +17,11 @@ from cartomancer.arcana import Severity
 
 type When = Literal["auto", "always", "never", "256", "truecolor"]
 
-# What a terminal is assumed to be when it will not say how wide it is
 FALLBACK_WIDTH = 80
 
 
 class Depth(Enum):
-    """How much colour the output takes, by Rich's name for it"""
+    """Rich's vocab"""
 
     none = None
     ansi16 = "standard"
@@ -93,14 +90,12 @@ class Glyphs:
     dash: str
 
 
-UNICODE_GLYPHS = Glyphs(ok="✓", bad="✗", warn="⚠", arrow="→", ellipsis="…", dash="·")
+UNICODE_GLYPHS = Glyphs(ok="✓", bad="✗", warn="⚠", arrow="→", ellipsis="…", dash="⬥")
 ASCII_GLYPHS = Glyphs(ok="[ok]", bad="[x]", warn="[!]", arrow="->", ellipsis="...", dash="-")
 
 
 @dataclass(frozen=True)
 class Theme:
-    """`width` is None when lines may be any length"""
-
     depth: Depth = Depth.none
     glyphs: Glyphs = ASCII_GLYPHS
     width: int | None = None
@@ -122,19 +117,16 @@ class Theme:
 
 
 class Terminal:
-    """Stdout and stderr, both in one theme"""
-
     def __init__(self, theme: Theme) -> None:
         self.theme = theme
         self.console = _console(sys.stdout, theme)
         self._errors = _console(sys.stderr, theme)
 
     def line(self, *parts: str | tuple[str, str]) -> None:
-        """Print one line of plain and `(text, style)` parts, never wrapped or cropped"""
+        """Print one line (not wrapped or cropped)"""
         self.console.print(Text.assemble(*parts), soft_wrap=True)
 
     def error(self, message: str) -> None:
-        """Print one line to stderr behind the failure mark"""
         mark = (self.theme.glyphs.bad, self.theme.palette.error)
         self._errors.print(Text.assemble(mark, " ", message), soft_wrap=True)
 
@@ -152,7 +144,6 @@ def resolve_theme(when: When | None, environment: Mapping[str, str] = os.environ
 
 
 def resolve_depth(when: When | None, *, tty: bool, environment: Mapping[str, str]) -> Depth:
-    """An explicit --color beats NO_COLOR, which beats whether stdout is a terminal"""
     match when:
         case "never":
             return Depth.none
@@ -189,11 +180,13 @@ def resolve_width(
 
 
 def fit(text: str, limit: int, ellipsis: str) -> str:
-    """`text`, cut to `limit` characters and ending in `ellipsis` when it is too long"""
+    """Fit text to a limit"""
     if len(text) <= limit:
         return text
+
     if len(ellipsis) >= limit:
         return text[:limit]
+
     return text[: limit - len(ellipsis)] + ellipsis
 
 
@@ -213,7 +206,6 @@ def _window_columns() -> int | None:
 
 
 def _console(stream: IO[str], theme: Theme) -> Console:
-    # Everything Rich would otherwise work out for itself is answered here
     return Console(
         file=stream,
         color_system=theme.depth.value,

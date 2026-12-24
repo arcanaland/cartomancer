@@ -1,8 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Adam Fidel
 # SPDX-License-Identifier: MIT
 
-"""The command line: its commands, flags and usage errors"""
-
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -50,7 +48,6 @@ app = App(
     name="cartomancer",
     help="Validate and inspect tarot decks.",
     help_epilogue=EXIT_CODES,
-    # Both are flags of `launch`, so that they see --color
     help_flags=[],
     version_flags=[],
     default_parameter=Parameter(negative=(), allow_repeating=True),
@@ -120,9 +117,7 @@ def validate(
     /,
     *,
     format: FormatFlag = "text",
-    level: Annotated[
-        Level, Parameter(help="Report, and exit on, nothing milder than this.")
-    ] = "info",
+    level: Annotated[Level, Parameter(help="Which level to report.")] = "info",
     explain: Annotated[
         str | None, Parameter(help="Print one rule and exit.", metavar="CODE")
     ] = None,
@@ -138,6 +133,7 @@ def validate(
     terminal = session.terminal
     if list_codes:
         return _list_codes(terminal, format)
+
     if explain is not None:
         return _explain(terminal, format, explain)
 
@@ -189,6 +185,7 @@ def _explain(terminal: Terminal, format: Format, code: str) -> int:
         _print_json(report.explain_envelope(rule))
     else:
         print_rule(terminal, rule)
+
     return ExitCode.ok
 
 

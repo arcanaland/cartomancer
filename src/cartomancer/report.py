@@ -1,11 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Adam Fidel
 # SPDX-License-Identifier: MIT
 
-"""What a command concludes: the severity floor, the exit code and the JSON envelopes
-
-Every JSON key is API, and an envelope has the same keys whether or not the deck loaded.
-"""
-
 from __future__ import annotations
 
 import json
