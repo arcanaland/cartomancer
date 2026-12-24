@@ -1,15 +1,17 @@
 # SPDX-FileCopyrightText: 2026 Adam Fidel
 # SPDX-License-Identifier: MIT
 
-"""List of installed decks"""
+"""The list command"""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import Any
 
-from cartomancer.arcana import DeckSummary, MalformedDeck, printable
+from cartomancer.arcana import DeckSummary, Library, MalformedDeck, printable
+from cartomancer.cli.exit_code import ExitCode
 from cartomancer.cli.theme import Terminal, fit
 
 GAP = 2
@@ -38,7 +40,47 @@ class Columns:
         return sum(shown) + GAP * (len(shown) - 1)
 
 
-def print_listing(
+def run_list(terminal: Terminal, *, as_json: bool) -> ExitCode:
+    library = Library()
+    roots, decks, malformed = library.roots(), library.decks(), library.malformed()
+
+    if as_json:
+        terminal.json(_envelope(roots, decks, malformed))
+    else:
+        _print_listing(terminal, roots, decks, malformed)
+    return ExitCode.ok
+
+
+def _envelope(
+    roots: Sequence[Path], decks: Sequence[DeckSummary], malformed: Sequence[MalformedDeck]
+) -> dict[str, Any]:
+    return {
+        "roots": [printable(str(root)) for root in roots],
+        "decks": [
+            {
+                "directory_name": deck.directory_name,
+                "path": deck.path,
+                "identifier": deck.identifier,
+                "name": deck.name,
+                "version": deck.version,
+                "artist": deck.artist,
+                "icon": deck.icon,
+                "card_count": deck.card_count,
+            }
+            for deck in decks
+        ],
+        "malformed": [
+            {
+                "directory_name": broken.directory_name,
+                "path": broken.path,
+                "problem": broken.problem.message,
+            }
+            for broken in malformed
+        ],
+    }
+
+
+def _print_listing(
     terminal: Terminal,
     roots: Sequence[Path],
     decks: Sequence[DeckSummary],

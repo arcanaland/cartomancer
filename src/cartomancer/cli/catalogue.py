@@ -6,20 +6,61 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import Any
 
-from cartomancer.arcana import Rule
+from cartomancer.arcana import Rule, find_rule, rules
+from cartomancer.cli.exit_code import ExitCode
 from cartomancer.cli.theme import Terminal
 
 LABEL_WIDTH = 14
 
 
-def print_codes(terminal: Terminal, rules: Sequence[Rule]) -> None:
+def run_list_codes(terminal: Terminal, *, as_json: bool) -> ExitCode:
+    catalogue = rules()
+    if as_json:
+        terminal.json({"rules": [_entry(rule) for rule in catalogue]})
+    else:
+        _print_codes(terminal, catalogue)
+    return ExitCode.ok
+
+
+def run_explain(terminal: Terminal, code: str, *, as_json: bool) -> ExitCode:
+    rule = find_rule(code)
+    if rule is None:
+        terminal.error(f"no such diagnostic code: {code}")
+        return ExitCode.usage
+
+    if as_json:
+        terminal.json({**_entry(rule), "explanation": rule.explanation})
+    else:
+        print_rule(terminal, rule)
+    return ExitCode.ok
+
+
+def _entry(rule: Rule) -> dict[str, Any]:
+    return {
+        "code": rule.code,
+        "state": rule.state,
+        "default_level": rule.default_level.name,
+        "area": rule.area,
+        "needs": rule.needs,
+        "spec_refs": [
+            {"schema_major": ref.schema_major, "anchor": ref.anchor, "url": ref.url}
+            for ref in rule.citations
+        ],
+        # The arcana-tarot wheel does not expose it yet
+        "applies_to": None,
+        "experimental": rule.experimental,
+    }
+
+
+def _print_codes(terminal: Terminal, catalogue: Sequence[Rule]) -> None:
     palette = terminal.theme.palette
 
     header = ("CODE", "STATE", "LEVEL", "AREA", "NEEDS")
     rows = [
         (rule.code, rule.state, rule.default_level.name, rule.area, rule.needs)
-        for rule in rules
+        for rule in catalogue
     ]
     code, state, level, area, needs = (
         max(map(len, column)) for column in zip(header, *rows, strict=True)
@@ -32,7 +73,7 @@ def print_codes(terminal: Terminal, rules: Sequence[Rule]) -> None:
         )
     )
 
-    for rule in rules:
+    for rule in catalogue:
         terminal.line(
             (f"{rule.code:{code}}", palette.accent),
             "  ",

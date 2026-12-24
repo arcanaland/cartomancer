@@ -10,8 +10,7 @@ import signal
 import sys
 import traceback
 
-INTERNAL_ERROR_EXIT_CODE = 5
-INTERRUPTED_EXIT_CODE = 130
+from cartomancer.cli.exit_code import ExitCode
 
 
 def main() -> None:
@@ -25,11 +24,11 @@ def main() -> None:
         code = run(sys.argv[1:])
         sys.stdout.flush()
     except KeyboardInterrupt:
-        sys.exit(INTERRUPTED_EXIT_CODE)
+        sys.exit(ExitCode.interrupted)
     except Exception:  # noqa: BLE001
         traceback.print_exc()
         print("cartomancer: internal error", file=sys.stderr)
-        sys.exit(INTERNAL_ERROR_EXIT_CODE)
+        sys.exit(ExitCode.internal)
 
     sys.exit(code)
 

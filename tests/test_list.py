@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from conftest import Cli
 
-from cartomancer.cli.listing import Columns, fit_columns
+from cartomancer.cli.list import Columns, fit_columns
 
 
 def test_no_decks_says_where_it_looked(

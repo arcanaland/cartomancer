@@ -11,7 +11,9 @@ import pytest
 from conftest import Cli
 
 from cartomancer.arcana import Diagnostic, Severity
-from cartomancer.report import ExitCode, apply_floor, tally, verdict
+from cartomancer.cli.exit_code import ExitCode
+from cartomancer.cli.validate import exit_code_for
+from cartomancer.validation import apply_floor, tally
 
 KEYS = ["target", "deck_identifier", "schema_version", "diagnostics", "summary", "error"]
 
@@ -32,7 +34,7 @@ def diagnostics(*levels: Severity) -> list[Diagnostic]:
 def test_the_exit_code_is_the_worst_reported(
     levels: tuple[Severity, ...], code: ExitCode
 ) -> None:
-    assert verdict(diagnostics(*levels)) == code
+    assert exit_code_for(diagnostics(*levels)) == code
 
 
 @pytest.mark.parametrize("floor", Severity)

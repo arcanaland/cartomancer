@@ -68,7 +68,7 @@ containers = ["cartomancer"]
 exhaustive = true
 layers = [
     "cli",
-    "report | target",
+    "decks | validation",
     "arcana",
 ]
 

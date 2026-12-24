@@ -3,12 +3,13 @@
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum
-from typing import IO, Literal
+from typing import IO, Any, Literal
 
 from rich.console import Console
 from rich.text import Text
@@ -90,7 +91,7 @@ class Glyphs:
     dash: str
 
 
-UNICODE_GLYPHS = Glyphs(ok="✓", bad="✗", warn="⚠", arrow="→", ellipsis="…", dash="⬥")
+UNICODE_GLYPHS = Glyphs(ok="✓", bad="✗", warn="⚠", arrow="→", ellipsis="…", dash="·")
 ASCII_GLYPHS = Glyphs(ok="[ok]", bad="[x]", warn="[!]", arrow="->", ellipsis="...", dash="-")
 
 
@@ -125,6 +126,10 @@ class Terminal:
     def line(self, *parts: str | tuple[str, str]) -> None:
         """Print one line (not wrapped or cropped)"""
         self.console.print(Text.assemble(*parts), soft_wrap=True)
+
+    def json(self, envelope: dict[str, Any]) -> None:
+        """Print a JSON document, which Rich must not touch"""
+        print(json.dumps(envelope, indent=2, ensure_ascii=False))
 
     def error(self, message: str) -> None:
         mark = (self.theme.glyphs.bad, self.theme.palette.error)

@@ -6,18 +6,18 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from importlib.metadata import version as installed_version
-from typing import Annotated, Any, Literal
+from typing import Annotated, Literal
 
 from cyclopts import App, CycloptsError, Parameter
 
-from cartomancer import arcana, report
-from cartomancer.arcana import Library, Problem, Severity
-from cartomancer.cli.catalogue import print_codes, print_rule
-from cartomancer.cli.findings import print_findings
-from cartomancer.cli.listing import print_listing
+from cartomancer import arcana
+from cartomancer.arcana import Library, Severity
+from cartomancer.cli.catalogue import run_explain, run_list_codes
+from cartomancer.cli.exit_code import ExitCode
+from cartomancer.cli.list import run_list
 from cartomancer.cli.theme import Terminal, When, resolve_theme
-from cartomancer.report import ExitCode
-from cartomancer.target import resolve
+from cartomancer.cli.validate import run_validate
+from cartomancer.decks import open_deck, open_installed
 
 EXIT_CODES = """\
 Exit codes:
@@ -130,67 +130,25 @@ def validate(
     if session.deck is not None and target is not None:
         raise CycloptsError(msg="pass either --deck NAME or a positional TARGET, not both")
 
-    terminal = session.terminal
+    terminal, as_json = session.terminal, format == "json"
     if list_codes:
-        return _list_codes(terminal, format)
+        return run_list_codes(terminal, as_json=as_json)
 
     if explain is not None:
-        return _explain(terminal, format, explain)
+        return run_explain(terminal, explain, as_json=as_json)
 
-    resolution = resolve(Library(), deck=session.deck, target=target)
-    outcome = resolution.outcome
-    found = [] if isinstance(outcome, Problem) else arcana.validate(outcome)
-    reported = report.apply_floor(found, Severity[level])
-
-    if format == "json":
-        _print_json(report.validation_envelope(resolution.target, outcome, reported))
-    elif isinstance(outcome, Problem):
-        terminal.error(f"cannot read deck {resolution.target}: {outcome.message}")
+    library = Library()
+    if session.deck is not None:
+        opened = open_installed(library, session.deck)
     else:
-        print_findings(terminal, outcome.name or resolution.target, reported)
-
-    return ExitCode.unloadable if isinstance(outcome, Problem) else report.verdict(reported)
+        opened = open_deck(library, "." if target is None else target)
+    return run_validate(terminal, opened, Severity[level], as_json=as_json)
 
 
 @app.command(name="list")
 def list_decks(*, format: FormatFlag = "text", session: SessionArgument) -> int:
     """List the decks installed on this system."""
-    library = Library()
-    roots, decks, malformed = library.roots(), library.decks(), library.malformed()
-
-    if format == "json":
-        shown = [arcana.printable(str(root)) for root in roots]
-        _print_json(report.list_envelope(shown, decks, malformed))
-    else:
-        print_listing(session.terminal, roots, decks, malformed)
-    return ExitCode.ok
-
-
-def _list_codes(terminal: Terminal, format: Format) -> int:
-    rules = arcana.rules()
-    if format == "json":
-        _print_json(report.catalogue_envelope(rules))
-    else:
-        print_codes(terminal, rules)
-    return ExitCode.ok
-
-
-def _explain(terminal: Terminal, format: Format, code: str) -> int:
-    rule = arcana.find_rule(code)
-    if rule is None:
-        terminal.error(f"no such diagnostic code: {code}")
-        return ExitCode.usage
-
-    if format == "json":
-        _print_json(report.explain_envelope(rule))
-    else:
-        print_rule(terminal, rule)
-
-    return ExitCode.ok
-
-
-def _print_json(envelope: dict[str, Any]) -> None:
-    print(report.to_json(envelope))
+    return run_list(session.terminal, as_json=format == "json")
 
 
 def _print_version(terminal: Terminal) -> None:
