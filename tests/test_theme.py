@@ -8,14 +8,14 @@ import pytest
 from cartomancer.cli.theme import (
     ASCII_GLYPHS,
     PALETTES,
-    PLAIN,
+    PLAIN_PALETTE,
     UNICODE_GLYPHS,
-    Depth,
-    When,
-    fit,
+    ColorDepth,
+    ColorMode,
     glyphs_for_locale,
     resolve_depth,
     resolve_width,
+    truncate_text,
 )
 
 XTERM = {"TERM": "xterm-256color"}
@@ -26,33 +26,35 @@ TRUECOLOR = {"TERM": "xterm-256color", "COLORTERM": "truecolor"}
     ("when", "tty", "environment", "depth"),
     [
         # With no flag, the terminal decides
-        (None, True, {}, Depth.ansi16),
-        (None, False, {}, Depth.none),
-        (None, True, {"NO_COLOR": "1"}, Depth.none),
-        (None, True, {"NO_COLOR": ""}, Depth.ansi16),
+        (None, True, {}, ColorDepth.ansi16),
+        (None, False, {}, ColorDepth.none),
+        (None, True, {"NO_COLOR": "1"}, ColorDepth.none),
+        (None, True, {"NO_COLOR": ""}, ColorDepth.ansi16),
         # A flag beats NO_COLOR
-        ("always", False, {"NO_COLOR": "1"}, Depth.ansi16),
-        ("auto", True, {"NO_COLOR": "1"}, Depth.ansi16),
-        ("auto", False, {}, Depth.none),
-        ("never", True, TRUECOLOR, Depth.none),
+        ("always", False, {"NO_COLOR": "1"}, ColorDepth.ansi16),
+        ("auto", True, {"NO_COLOR": "1"}, ColorDepth.ansi16),
+        ("auto", False, {}, ColorDepth.none),
+        ("never", True, TRUECOLOR, ColorDepth.none),
         # A named depth ignores what the terminal advertises
-        ("256", False, TRUECOLOR, Depth.indexed_256),
-        ("truecolor", False, {}, Depth.truecolor),
+        ("256", False, TRUECOLOR, ColorDepth.indexed_256),
+        ("truecolor", False, {}, ColorDepth.truecolor),
         # The others follow it
-        ("always", False, XTERM, Depth.indexed_256),
-        ("always", False, TRUECOLOR, Depth.truecolor),
-        ("always", False, {"COLORTERM": "24bit"}, Depth.truecolor),
-        (None, True, XTERM, Depth.indexed_256),
+        ("always", False, XTERM, ColorDepth.indexed_256),
+        ("always", False, TRUECOLOR, ColorDepth.truecolor),
+        ("always", False, {"COLORTERM": "24bit"}, ColorDepth.truecolor),
+        (None, True, XTERM, ColorDepth.indexed_256),
     ],
 )
-def test_depth(when: When | None, tty: bool, environment: dict[str, str], depth: Depth) -> None:
+def test_depth(
+    when: ColorMode | None, tty: bool, environment: dict[str, str], depth: ColorDepth
+) -> None:
     assert resolve_depth(when, tty=tty, environment=environment) is depth
 
 
 def test_every_depth_but_none_styles_every_role() -> None:
-    assert PALETTES[Depth.none] == PLAIN
-    for depth in Depth:
-        assert all(vars(PALETTES[depth]).values()) == (depth is not Depth.none)
+    assert PALETTES[ColorDepth.none] == PLAIN_PALETTE
+    for depth in ColorDepth:
+        assert all(vars(PALETTES[depth]).values()) == (depth is not ColorDepth.none)
 
 
 @pytest.mark.parametrize(
@@ -101,4 +103,4 @@ def test_width(columns: str, window: int | None, tty: bool, width: int | None) -
     ],
 )
 def test_fit(text: str, limit: int, ellipsis: str, shown: str) -> None:
-    assert fit(text, limit, ellipsis) == shown
+    assert truncate_text(text, limit, ellipsis) == shown

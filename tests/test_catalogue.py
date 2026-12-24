@@ -15,7 +15,7 @@ from cartomancer.arcana import Citation, Rule, Severity
 from cartomancer.cli.catalogue import print_rule
 from cartomancer.cli.theme import Terminal, Theme
 
-RULES = arcana.rules()
+RULES = arcana.list_rules()
 
 
 def test_list_codes_prints_a_line_per_rule(cli: Cli) -> None:

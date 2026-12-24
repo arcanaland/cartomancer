@@ -10,14 +10,14 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
-from cartomancer.arcana import DeckSummary, Library, MalformedDeck, printable
+from cartomancer.arcana import DeckSummary, Library, MalformedDeck, printable_name
 from cartomancer.cli.exit_code import ExitCode
-from cartomancer.cli.theme import Terminal, fit
+from cartomancer.cli.theme import Terminal, truncate_text
 
-GAP = 2
+COLUMN_GAP = 2
 
 # The narrowest a free-text column gets before a column to its right is dropped
-FLOOR = 6
+MIN_COLUMN_WIDTH = 6
 
 
 @dataclass(frozen=True)
@@ -37,15 +37,19 @@ class Columns:
             if width is not None
         ]
 
-        return sum(shown) + GAP * (len(shown) - 1)
+        return sum(shown) + COLUMN_GAP * (len(shown) - 1)
 
 
 def run_list(terminal: Terminal, *, as_json: bool) -> ExitCode:
     library = Library()
-    roots, decks, malformed = library.roots(), library.decks(), library.malformed()
+    roots, decks, malformed = (
+        library.list_roots(),
+        library.list_decks(),
+        library.list_malformed(),
+    )
 
     if as_json:
-        terminal.json(_envelope(roots, decks, malformed))
+        terminal.print_json(_envelope(roots, decks, malformed))
     else:
         _print_listing(terminal, roots, decks, malformed)
     return ExitCode.ok
@@ -55,7 +59,7 @@ def _envelope(
     roots: Sequence[Path], decks: Sequence[DeckSummary], malformed: Sequence[MalformedDeck]
 ) -> dict[str, Any]:
     return {
-        "roots": [printable(str(root)) for root in roots],
+        "roots": [printable_name(str(root)) for root in roots],
         "decks": [
             {
                 "directory_name": deck.directory_name,
@@ -91,23 +95,23 @@ def _print_listing(
     if not decks and not malformed:
         _print_fitted(terminal, "no decks found in:", palette.muted)
         for root in roots:
-            _print_fitted(terminal, f"  {printable(str(root))}", palette.muted)
+            _print_fitted(terminal, f"  {printable_name(str(root))}", palette.muted)
         return
 
     if decks:
         _print_fitted(terminal, _preamble(roots, len(decks)), palette.muted)
-        terminal.line()
+        terminal.print_line()
         _print_table(terminal, decks)
 
     if malformed:
-        terminal.line()
+        terminal.print_line()
         _print_fitted(terminal, f"{len(malformed)} malformed", palette.strong)
         for broken in malformed:
             line = f"  {glyphs.bad} {broken.directory_name}: {broken.problem.message}"
             _print_fitted(terminal, line, palette.error)
 
 
-def measure(decks: Sequence[DeckSummary]) -> Columns:
+def measure_columns(decks: Sequence[DeckSummary]) -> Columns:
     return Columns(
         deck=max(len("DECK"), *(len(deck.directory_name) for deck in decks)),
         name=max(len("NAME"), *(len(deck.name) for deck in decks)),
@@ -131,11 +135,11 @@ def fit_columns(columns: Columns, width: int | None) -> Columns:
     # Take from whichever free-text column is the wider
     while columns.total > width:
         name = columns.name or 0
-        if name > FLOOR and name >= columns.deck:
+        if name > MIN_COLUMN_WIDTH and name >= columns.deck:
             columns = replace(columns, name=name - 1)
-        elif columns.deck > FLOOR:
+        elif columns.deck > MIN_COLUMN_WIDTH:
             columns = replace(columns, deck=columns.deck - 1)
-        elif name > FLOOR:
+        elif name > MIN_COLUMN_WIDTH:
             columns = replace(columns, name=name - 1)
         else:
             # Narrower than any floor allows, so only the deck column is left
@@ -147,14 +151,14 @@ def fit_columns(columns: Columns, width: int | None) -> Columns:
 def _floored(columns: Columns) -> Columns:
     return replace(
         columns,
-        deck=min(columns.deck, FLOOR),
-        name=None if columns.name is None else min(columns.name, FLOOR),
+        deck=min(columns.deck, MIN_COLUMN_WIDTH),
+        name=None if columns.name is None else min(columns.name, MIN_COLUMN_WIDTH),
     )
 
 
 def _print_table(terminal: Terminal, decks: Sequence[DeckSummary]) -> None:
     palette, width = terminal.theme.palette, terminal.theme.width
-    columns = fit_columns(measure(decks), width)
+    columns = fit_columns(measure_columns(decks), width)
 
     muted = palette.muted
     _print_row(terminal, columns, ("DECK", "NAME", "CARDS", "VERSION"), (muted,) * 4)
@@ -177,21 +181,23 @@ def _print_row(
         if width is None:
             continue
 
-        shown = fit(cell, width, terminal.theme.glyphs.ellipsis)
+        shown = truncate_text(cell, width, terminal.theme.glyphs.ellipsis)
         padding = " " * (width - len(shown))
         right_aligned = index == 2
         # Held back until another cell follows, so that no line ends in spaces
         parts.append(slack + (padding if right_aligned else ""))
         parts.append((shown, style))
-        slack = " " * GAP if right_aligned else padding + " " * GAP
+        slack = " " * COLUMN_GAP if right_aligned else padding + " " * COLUMN_GAP
 
-    terminal.line(*parts)
+    terminal.print_line(*parts)
 
 
 def _print_fitted(terminal: Terminal, text: str, style: str) -> None:
     theme = terminal.theme
-    shown = text if theme.width is None else fit(text, theme.width, theme.glyphs.ellipsis)
-    terminal.line((shown, style))
+    shown = (
+        text if theme.width is None else truncate_text(text, theme.width, theme.glyphs.ellipsis)
+    )
+    terminal.print_line((shown, style))
 
 
 def _preamble(roots: Sequence[Path], count: int) -> str:
@@ -201,6 +207,6 @@ def _preamble(roots: Sequence[Path], count: int) -> str:
 
 def _contract_home(path: Path) -> str:
     try:
-        return printable(str("~" / path.relative_to(Path.home())))
+        return printable_name(str("~" / path.relative_to(Path.home())))
     except ValueError, RuntimeError:
-        return printable(str(path))
+        return printable_name(str(path))

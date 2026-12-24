@@ -16,12 +16,12 @@ from rich.text import Text
 
 from cartomancer.arcana import Severity
 
-type When = Literal["auto", "always", "never", "256", "truecolor"]
+type ColorMode = Literal["auto", "always", "never", "256", "truecolor"]
 
 FALLBACK_WIDTH = 80
 
 
-class Depth(Enum):
+class ColorDepth(Enum):
     """Rich's vocab"""
 
     none = None
@@ -44,11 +44,11 @@ class Palette:
     pedantic: str
 
 
-PLAIN = Palette("", "", "", "", "", "", "", "")
+PLAIN_PALETTE = Palette("", "", "", "", "", "", "", "")
 
 PALETTES = {
-    Depth.none: PLAIN,
-    Depth.ansi16: Palette(
+    ColorDepth.none: PLAIN_PALETTE,
+    ColorDepth.ansi16: Palette(
         strong="bold",
         muted="dim",
         accent="cyan",
@@ -58,7 +58,7 @@ PALETTES = {
         info="bold cyan",
         pedantic="dim",
     ),
-    Depth.indexed_256: Palette(
+    ColorDepth.indexed_256: Palette(
         strong="bold",
         muted="color(245)",
         accent="color(44)",
@@ -68,7 +68,7 @@ PALETTES = {
         info="color(81)",
         pedantic="color(245)",
     ),
-    Depth.truecolor: Palette(
+    ColorDepth.truecolor: Palette(
         strong="bold",
         muted="#888888",
         accent="#26c6da",
@@ -97,7 +97,7 @@ ASCII_GLYPHS = Glyphs(ok="[ok]", bad="[x]", warn="[!]", arrow="->", ellipsis="..
 
 @dataclass(frozen=True)
 class Theme:
-    depth: Depth = Depth.none
+    depth: ColorDepth = ColorDepth.none
     glyphs: Glyphs = ASCII_GLYPHS
     width: int | None = None
 
@@ -105,7 +105,7 @@ class Theme:
     def palette(self) -> Palette:
         return PALETTES[self.depth]
 
-    def severity(self, level: Severity) -> str:
+    def severity_style(self, level: Severity) -> str:
         match level:
             case Severity.error:
                 return self.palette.error
@@ -123,23 +123,23 @@ class Terminal:
         self.console = _console(sys.stdout, theme)
         self._errors = _console(sys.stderr, theme)
 
-    def line(self, *parts: str | tuple[str, str]) -> None:
+    def print_line(self, *parts: str | tuple[str, str]) -> None:
         """Print one line (not wrapped or cropped)"""
         self.console.print(Text.assemble(*parts), soft_wrap=True)
 
-    def json(self, envelope: dict[str, Any]) -> None:
+    def print_json(self, envelope: dict[str, Any]) -> None:
         """Print a JSON document, which Rich must not touch"""
         print(json.dumps(envelope, indent=2, ensure_ascii=False))
 
-    def error(self, message: str) -> None:
+    def print_error(self, message: str) -> None:
         mark = (self.theme.glyphs.bad, self.theme.palette.error)
         self._errors.print(Text.assemble(mark, " ", message), soft_wrap=True)
 
-    def error_hint(self, message: str) -> None:
+    def print_error_hint(self, message: str) -> None:
         self._errors.print(Text(message), soft_wrap=True)
 
 
-def resolve_theme(when: When | None, environment: Mapping[str, str] = os.environ) -> Theme:
+def resolve_theme(when: ColorMode | None, environment: Mapping[str, str] = os.environ) -> Theme:
     tty = sys.stdout.isatty()
     return Theme(
         depth=resolve_depth(when, tty=tty, environment=environment),
@@ -148,20 +148,22 @@ def resolve_theme(when: When | None, environment: Mapping[str, str] = os.environ
     )
 
 
-def resolve_depth(when: When | None, *, tty: bool, environment: Mapping[str, str]) -> Depth:
+def resolve_depth(
+    when: ColorMode | None, *, tty: bool, environment: Mapping[str, str]
+) -> ColorDepth:
     match when:
         case "never":
-            return Depth.none
+            return ColorDepth.none
         case "256":
-            return Depth.indexed_256
+            return ColorDepth.indexed_256
         case "truecolor":
-            return Depth.truecolor
+            return ColorDepth.truecolor
         case "always":
             return _advertised_depth(environment)
         case None if environment.get("NO_COLOR", ""):  # https://no-color.org
-            return Depth.none
+            return ColorDepth.none
         case "auto" | None:
-            return _advertised_depth(environment) if tty else Depth.none
+            return _advertised_depth(environment) if tty else ColorDepth.none
 
 
 def glyphs_for_locale(environment: Mapping[str, str]) -> Glyphs:
@@ -184,7 +186,7 @@ def resolve_width(
     return window or FALLBACK_WIDTH
 
 
-def fit(text: str, limit: int, ellipsis: str) -> str:
+def truncate_text(text: str, limit: int, ellipsis: str) -> str:
     """Fit text to a limit"""
     if len(text) <= limit:
         return text
@@ -195,12 +197,12 @@ def fit(text: str, limit: int, ellipsis: str) -> str:
     return text[: limit - len(ellipsis)] + ellipsis
 
 
-def _advertised_depth(environment: Mapping[str, str]) -> Depth:
+def _advertised_depth(environment: Mapping[str, str]) -> ColorDepth:
     if environment.get("COLORTERM") in ("truecolor", "24bit"):
-        return Depth.truecolor
+        return ColorDepth.truecolor
     if "256color" in environment.get("TERM", ""):
-        return Depth.indexed_256
-    return Depth.ansi16
+        return ColorDepth.indexed_256
+    return ColorDepth.ansi16
 
 
 def _window_columns() -> int | None:
@@ -214,7 +216,7 @@ def _console(stream: IO[str], theme: Theme) -> Console:
     return Console(
         file=stream,
         color_system=theme.depth.value,
-        force_terminal=theme.depth is not Depth.none,
+        force_terminal=theme.depth is not ColorDepth.none,
         no_color=False,
         width=theme.width or FALLBACK_WIDTH,
         markup=False,

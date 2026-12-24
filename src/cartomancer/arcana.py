@@ -96,13 +96,13 @@ class Library:
     def __init__(self) -> None:
         self._library = arcana.deck_library()
 
-    def roots(self) -> list[Path]:
+    def list_roots(self) -> list[Path]:
         return [Path(root) for root in self._library.roots()]
 
-    def decks(self) -> list[DeckSummary]:
+    def list_decks(self) -> list[DeckSummary]:
         return [_summary(raw) for raw in self._library.decks()]
 
-    def malformed(self) -> list[MalformedDeck]:
+    def list_malformed(self) -> list[MalformedDeck]:
         return [
             MalformedDeck(
                 directory_name=_text(lambda raw=raw: raw.directory_name),
@@ -112,7 +112,7 @@ class Library:
             for raw in self._library.malformed_decks()
         ]
 
-    def find(self, name: str) -> Path | None:
+    def find_deck(self, name: str) -> Path | None:
         """Find a deck by name"""
         if _is_utf8(name):
             found = self._library.find(name)
@@ -120,16 +120,16 @@ class Library:
 
         return next((raw.path for raw in self._library.decks() if raw.path.name == name), None)
 
-    def load(self, name: str) -> Deck | Problem:
+    def load_installed(self, name: str) -> Deck | Problem:
         """Load a deck"""
         if _is_utf8(name):
             return _load(lambda: self._library.load(name))
 
-        path = self.find(name)
+        path = self.find_deck(name)
         assert path is not None
-        return self.load_external(str(path))
+        return self.load_directory(str(path))
 
-    def load_external(self, directory: str) -> Deck | Problem:
+    def load_directory(self, directory: str) -> Deck | Problem:
         # Stopgap: the binding segfaults on an error message that is not valid UTF-8, and the
         # message holds the path. Try such a deck from inside, where its path is "."
         if not _is_utf8(directory):
@@ -144,7 +144,7 @@ class Library:
         return _load(lambda: self._library.load_external(directory))
 
 
-def validate(deck: Deck) -> list[Diagnostic]:
+def validate_deck(deck: Deck) -> list[Diagnostic]:
     return [
         Diagnostic(
             level=Severity[raw.level.name],
@@ -158,7 +158,7 @@ def validate(deck: Deck) -> list[Diagnostic]:
     ]
 
 
-def rules() -> list[Rule]:
+def list_rules() -> list[Rule]:
     return [_rule(raw) for raw in arcana.rules()]
 
 
@@ -243,10 +243,10 @@ def _optional_text(read: Callable[[], str | None]) -> str | None:
 
 
 def _path_text(path: Path) -> str:
-    return printable(str(path))
+    return printable_name(str(path))
 
 
-def printable(name: str) -> str:
+def printable_name(name: str) -> str:
     return os.fsencode(name).decode("utf-8", "replace")
 
 

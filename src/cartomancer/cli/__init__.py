@@ -19,9 +19,9 @@ def main() -> None:
 
     try:
         # Here, so that a failed import is reported as a crash too
-        from cartomancer.cli.app import run
+        from cartomancer.cli.app import run_command_line
 
-        code = run(sys.argv[1:])
+        code = run_command_line(sys.argv[1:])
         sys.stdout.flush()
     except KeyboardInterrupt:
         sys.exit(ExitCode.interrupted)
@@ -35,13 +35,13 @@ def main() -> None:
 
 def _force_utf8() -> None:
     """Write UTF-8 in any locale"""
-    codecs.register_error("cartomancer.replace", _replace)
+    codecs.register_error("cartomancer.replace", _replace_unencodable)
     for stream in (sys.stdout, sys.stderr):
         if reconfigure := getattr(stream, "reconfigure", None):
             reconfigure(encoding="utf-8", errors="cartomancer.replace")
 
 
-def _replace(error: UnicodeError) -> tuple[bytes, int]:
+def _replace_unencodable(error: UnicodeError) -> tuple[bytes, int]:
     if not isinstance(error, UnicodeEncodeError):
         raise error
 

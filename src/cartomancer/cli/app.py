@@ -15,9 +15,9 @@ from cartomancer.arcana import Library, Severity
 from cartomancer.cli.catalogue import run_explain, run_list_codes
 from cartomancer.cli.exit_code import ExitCode
 from cartomancer.cli.list import run_list
-from cartomancer.cli.theme import Terminal, When, resolve_theme
+from cartomancer.cli.theme import ColorMode, Terminal, resolve_theme
 from cartomancer.cli.validate import run_validate
-from cartomancer.decks import open_deck, open_installed
+from cartomancer.decks import load_deck, load_installed
 
 EXIT_CODES = """\
 Exit codes:
@@ -39,9 +39,9 @@ class Session:
     deck: str | None
 
 
-type Format = Literal["text", "json"]
-type Level = Literal["pedantic", "info", "warning", "error"]
-type FormatFlag = Annotated[Format, Parameter(help="Output format.")]
+type OutputFormat = Literal["text", "json"]
+type LevelName = Literal["pedantic", "info", "warning", "error"]
+type FormatFlag = Annotated[OutputFormat, Parameter(help="Output format.")]
 type SessionArgument = Annotated[Session, Parameter(parse=False)]
 
 app = App(
@@ -56,7 +56,7 @@ app = App(
 )
 
 
-def run(arguments: Sequence[str]) -> int:
+def run_command_line(arguments: Sequence[str]) -> int:
     """Run one command line and return its exit code"""
     try:
         return int(app.meta(arguments, exit_on_error=False, print_error=False))
@@ -66,14 +66,15 @@ def run(arguments: Sequence[str]) -> int:
 
 
 @app.meta.default
-def launch(
+def run_with_globals(
     *tokens: Annotated[str, Parameter(show=False, allow_leading_hyphen=True)],
     deck: Annotated[
         str | None,
         Parameter(help="Act on an installed deck, by directory name.", metavar="NAME"),
     ] = None,
     color: Annotated[
-        When | None, Parameter(help="When to use color. The default is auto.", metavar="WHEN")
+        ColorMode | None,
+        Parameter(help="When to use color. The default is auto.", metavar="WHEN"),
     ] = None,
     no_color: Annotated[
         bool, Parameter(help="Alias for --color=never.", show_default=False)
@@ -108,8 +109,8 @@ def launch(
         return _usage_error(terminal, error)
 
 
-@app.command
-def validate(
+@app.command(name="validate")
+def validate_command(
     target: Annotated[
         str | None,
         Parameter(help="A deck directory, or an installed deck's directory name. Default: `.`"),
@@ -117,7 +118,7 @@ def validate(
     /,
     *,
     format: FormatFlag = "text",
-    level: Annotated[Level, Parameter(help="Which level to report.")] = "info",
+    level: Annotated[LevelName, Parameter(help="Which level to report.")] = "info",
     explain: Annotated[
         str | None, Parameter(help="Print one rule and exit.", metavar="CODE")
     ] = None,
@@ -139,26 +140,26 @@ def validate(
 
     library = Library()
     if session.deck is not None:
-        opened = open_installed(library, session.deck)
+        result = load_installed(library, session.deck)
     else:
-        opened = open_deck(library, "." if target is None else target)
-    return run_validate(terminal, opened, Severity[level], as_json=as_json)
+        result = load_deck(library, "." if target is None else target)
+    return run_validate(terminal, result, Severity[level], as_json=as_json)
 
 
 @app.command(name="list")
-def list_decks(*, format: FormatFlag = "text", session: SessionArgument) -> int:
+def list_command(*, format: FormatFlag = "text", session: SessionArgument) -> int:
     """List the decks installed on this system."""
     return run_list(session.terminal, as_json=format == "json")
 
 
 def _print_version(terminal: Terminal) -> None:
-    terminal.line(f"cartomancer {installed_version('cartomancer')}")
-    terminal.line(f"libarcana {arcana.library_version()}")
-    terminal.line(f"deck spec: {', '.join(arcana.spec_labels())}")
+    terminal.print_line(f"cartomancer {installed_version('cartomancer')}")
+    terminal.print_line(f"libarcana {arcana.library_version()}")
+    terminal.print_line(f"deck spec: {', '.join(arcana.spec_labels())}")
 
 
 def _usage_error(terminal: Terminal, error: CycloptsError) -> int:
     error.verbose = False
-    terminal.error(f"cartomancer: {' '.join(str(error).split())}")
-    terminal.error_hint("Usage: cartomancer --help")
+    terminal.print_error(f"cartomancer: {' '.join(str(error).split())}")
+    terminal.print_error_hint("Usage: cartomancer --help")
     return ExitCode.usage

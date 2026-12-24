@@ -13,7 +13,7 @@ from conftest import Cli
 from cartomancer.arcana import Diagnostic, Severity
 from cartomancer.cli.exit_code import ExitCode
 from cartomancer.cli.validate import exit_code_for
-from cartomancer.validation import apply_floor, tally
+from cartomancer.validation import count_by_severity, filter_by_severity
 
 KEYS = ["target", "deck_identifier", "schema_version", "diagnostics", "summary", "error"]
 
@@ -39,12 +39,12 @@ def test_the_exit_code_is_the_worst_reported(
 
 @pytest.mark.parametrize("floor", Severity)
 def test_the_floor_removes_what_is_milder(floor: Severity) -> None:
-    kept = apply_floor(diagnostics(*Severity), floor)
+    kept = filter_by_severity(diagnostics(*Severity), floor)
     assert [one.level for one in kept] == [level for level in Severity if level >= floor]
 
 
 def test_the_tally_is_worst_first_and_keeps_zeros() -> None:
-    counts = tally(diagnostics(Severity.info, Severity.info))
+    counts = count_by_severity(diagnostics(Severity.info, Severity.info))
     assert [(level.name, count) for level, count in counts.items()] == [
         ("error", 0),
         ("warning", 0),

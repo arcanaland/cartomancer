@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from cartomancer.cli.app import run
+from cartomancer.cli.app import run_command_line
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -46,7 +46,7 @@ def cli(capsys: pytest.CaptureFixture[str]) -> Cli:
     """Run a command line in this process, with stdout as a pipe"""
 
     def invoke(*arguments: str) -> Result:
-        code = run(arguments)
+        code = run_command_line(arguments)
         captured = capsys.readouterr()
         return Result(code, captured.out, captured.err)
 
