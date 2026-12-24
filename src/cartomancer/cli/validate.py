@@ -48,6 +48,7 @@ def _envelope(result: LoadResult, reported: Sequence[Diagnostic]) -> dict[str, A
     """The same keys whether or not the deck loaded"""
     deck = result.outcome if isinstance(result.outcome, Deck) else None
     problem = result.outcome if isinstance(result.outcome, Problem) else None
+
     return {
         "target": result.location,
         "deck_identifier": deck.identifier if deck else None,

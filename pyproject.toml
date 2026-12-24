@@ -25,7 +25,6 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/cartomancer"]
 
-# Listed, so nothing untracked or cached in the checkout ships.
 [tool.hatch.build.targets.sdist]
 include = [
     "/LICENSE",
@@ -50,7 +49,6 @@ all = "error"
 
 [tool.rumdl]
 flavor = "gfm"
-# Paragraphs are one line each; diffs and editors wrap them.
 disable = ["MD013"]
 
 [tool.rumdl.MD060]

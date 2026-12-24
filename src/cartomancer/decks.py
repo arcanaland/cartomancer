@@ -38,10 +38,11 @@ def load_installed(library: Library, name: str) -> LoadResult:
         )
 
     shown = printable_name(name)
-    # A name with a separator was almost certainly meant as a path
+
     message = (
         f"no deck directory at '{shown}'"
         if os.sep in name
         else f"no deck named '{shown}' in the library"
     )
+
     return LoadResult(location=shown, outcome=Problem("not_found", message))
