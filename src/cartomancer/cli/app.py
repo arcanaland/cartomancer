@@ -153,7 +153,7 @@ def list_command(*, format: FormatFlag = "text", session: SessionArgument) -> in
 
 
 def _print_version(terminal: Terminal) -> None:
-    terminal.print_line(f"cartomancer {installed_version('cartomancer')}")
+    terminal.print_line(f"cartomancer {installed_version('arcana-cartomancer')}")
     terminal.print_line(f"libarcana {arcana.library_version()}")
     terminal.print_line(f"deck spec: {', '.join(arcana.spec_labels())}")
 
