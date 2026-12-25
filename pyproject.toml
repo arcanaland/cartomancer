@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MIT
 
 [project]
-name = "cartomancer"
-version = "0.3.0"
+name = "arcana-cartomancer"
+version = "0.3.1"
 description = "Validate and inspect tarot decks"
 readme = "README.md"
 license = "MIT"
@@ -16,6 +16,7 @@ dependencies = [
 ]
 
 [project.scripts]
+arcana-cartomancer = "cartomancer.cli:main"
 cartomancer = "cartomancer.cli:main"
 
 [build-system]

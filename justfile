@@ -36,7 +36,7 @@ release-check rev="origin/main":
     ./scripts/release.sh check {{rev}}
 
 # Tag and push tag
-[confirm("Tag and push? CI publishes a GitHub Release from the tag. [y/N]")]
+[confirm("Tag and push? CI publishes to PyPI and GitHub Releases from the tag. [y/N]")]
 release rev="origin/main":
     ./scripts/release.sh tag {{rev}}
 

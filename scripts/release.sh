@@ -100,7 +100,7 @@ verify() {
 
   git fetch --quiet --tags origin
   build_clean "v$version" "$work/dist"
-  for name in "cartomancer-$version-py3-none-any.whl" "cartomancer-$version.tar.gz"; do
+  for name in "arcana_cartomancer-$version-py3-none-any.whl" "arcana_cartomancer-$version.tar.gz"; do
     [ -f "$assets/$name" ] || die "the release has no $name"
     local_sum=$(sha256sum "$work/dist/$name" | cut -d' ' -f1)
     published_sum=$(sha256sum "$assets/$name" | cut -d' ' -f1)
@@ -111,11 +111,16 @@ verify() {
     echo "$name: matches a local build, attestation verified"
   done
 
-  local wheel=$assets/cartomancer-$version-py3-none-any.whl
+  local wheel=$assets/arcana_cartomancer-$version-py3-none-any.whl
   UV_TOOL_DIR=$work/tools UV_TOOL_BIN_DIR=$work/bin \
     uv tool install --quiet "git+https://github.com/$repo@v$version"
   smoke_test "$work/bin/cartomancer"
   echo "uv tool install from git: ok"
+
+  UV_TOOL_DIR=$work/pypi-tools UV_TOOL_BIN_DIR=$work/pypi-bin \
+    uv tool install --quiet --refresh "arcana-cartomancer==$version"
+  smoke_test "$work/pypi-bin/cartomancer"
+  echo "uv tool install from PyPI: ok"
 
   uv venv --quiet -p 3.14 "$work/uv-venv"
   VIRTUAL_ENV=$work/uv-venv uv pip install --quiet "$wheel"
