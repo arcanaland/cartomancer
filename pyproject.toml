@@ -10,7 +10,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.14"
 dependencies = [
-    "arcana-tarot==0.5.1",
+    "arcana-tarot==0.6.0",
     "cyclopts~=5.7",
     "rich~=15.0",
 ]

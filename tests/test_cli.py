@@ -5,8 +5,12 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 from conftest import Cli
+
+from cartomancer import arcana
 
 USAGE_ERRORS = {
     "unknown command": ("bogus",),
@@ -72,8 +76,19 @@ def test_help_is_styled_only_in_color(cli: Cli) -> None:
 def test_version(cli: Cli) -> None:
     lines = cli("--version").out.splitlines()
     assert [line.rsplit(" ", 1)[0] for line in lines[:2]] == ["cartomancer", "libarcana"]
-    assert lines[2].startswith("deck spec: 1.0, 2.0")
+    assert lines[2] == f"deck spec: {', '.join(arcana.spec_labels())}"
     assert len(lines) == 3
+
+
+def test_a_spec_without_a_label_is_named_by_its_revision(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    pins = [
+        SimpleNamespace(schema_major=1, label="v1.0", revision="0123456789abcdef"),
+        SimpleNamespace(schema_major=2, label="", revision="fedcba9876543210"),
+    ]
+    monkeypatch.setattr(arcana.arcana, "spec_pins", lambda: pins)
+    assert arcana.spec_labels() == ["1.0", "v2@fedcba9"]
 
 
 @pytest.mark.parametrize(

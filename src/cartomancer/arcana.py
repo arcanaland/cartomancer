@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-import contextlib
 import os
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -130,17 +129,6 @@ class Library:
         return self.load_directory(str(path))
 
     def load_directory(self, directory: str) -> Deck | Problem:
-        # Stopgap: the binding segfaults on an error message that is not valid UTF-8, and the
-        # message holds the path. Try such a deck from inside, where its path is "."
-        if not _is_utf8(directory):
-            try:
-                with contextlib.chdir(directory):
-                    inside = _load(lambda: self._library.load_external("."))
-            except OSError as error:
-                return Problem("io_error", error.strerror or "cannot be entered")
-            if isinstance(inside, Problem):
-                return inside
-
         return _load(lambda: self._library.load_external(directory))
 
 
