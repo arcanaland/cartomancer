@@ -228,5 +228,5 @@ def test_undecodable_targets_are_loaded(cli: Cli, undecodable: Path) -> None:
     assert cli("validate", sound).code == 0
     assert cli("validate", str(undecodable / sound)).code == 0
     assert cli("validate", malformed).code == 3
-    # The binding segfaults on this one unguarded
+    # The error message quotes the path, which is not valid UTF-8
     assert cli("validate", str(undecodable / malformed)).code == 3
