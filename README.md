@@ -7,7 +7,7 @@ Cartomancer is a command-line tool for viewing and validating tarot decks that c
 With [uv](https://docs.astral.sh/uv/):
 
 ```console
-uv tool install git+https://github.com/arcanaland/cartomancer
+uv tool install arcana-cartomancer
 ```
 
 ## Usage
@@ -23,9 +23,10 @@ cartomancer validate --explain bad-deck-identifier
 
 ## Developing
 
-This needs [uv](https://docs.astral.sh/uv/) and [just](https://just.systems/).
+Requires [uv](https://docs.astral.sh/uv/) and [just](https://just.systems/).
 
 ```console
 uv sync
-just check
+just test   # Run tests
+just check  # Lint
 ```
