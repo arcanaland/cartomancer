@@ -83,12 +83,23 @@ def test_version(cli: Cli) -> None:
 def test_a_spec_without_a_label_is_named_by_its_revision(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    deck = arcana.arcana.specification.deck
     pins = [
-        SimpleNamespace(schema_major=1, label="v1.0", revision="0123456789abcdef"),
-        SimpleNamespace(schema_major=2, label="", revision="fedcba9876543210"),
+        SimpleNamespace(spec=deck, schema_major=1, label="v1.0", revision="0123456789abcdef"),
+        SimpleNamespace(spec=deck, schema_major=2, label="", revision="fedcba9876543210"),
     ]
     monkeypatch.setattr(arcana.arcana, "spec_pins", lambda: pins)
     assert arcana.spec_labels() == ["1.0", "v2@fedcba9"]
+
+
+def test_only_deck_specs_are_named(monkeypatch: pytest.MonkeyPatch) -> None:
+    kinds = arcana.arcana.specification
+    pins = [
+        SimpleNamespace(spec=kinds.deck, schema_major=2, label="v2.0", revision="012345"),
+        SimpleNamespace(spec=kinds.esoterica, schema_major=1, label="v1.0", revision="fedcba"),
+    ]
+    monkeypatch.setattr(arcana.arcana, "spec_pins", lambda: pins)
+    assert arcana.spec_labels() == ["2.0"]
 
 
 @pytest.mark.parametrize(
