@@ -147,7 +147,7 @@ def validate_deck(deck: Deck) -> list[Diagnostic]:
 
 
 def list_rules() -> list[Rule]:
-    return [_rule(raw) for raw in arcana.rules()]
+    return [_rule(raw) for raw in arcana.rules(arcana.specification.deck)]
 
 
 def find_rule(code: str) -> Rule | None:
@@ -160,10 +160,11 @@ def library_version() -> str:
 
 
 def spec_labels() -> list[str]:
-    """The spec versions the library's rules cite"""
+    """The deck spec versions the library's rules cite"""
     return [
         pin.label.removeprefix("v") or f"v{pin.schema_major}@{pin.revision[:7]}"
         for pin in arcana.spec_pins()
+        if pin.spec is arcana.specification.deck
     ]
 
 
